@@ -311,7 +311,7 @@
       <button type="button" id="askClaude" class="ask hide">Claude fragen</button>
     </form>
   </div>
-  <div id="cr"><b>MolekülCreator</b><span>erstellt von Markus Seitz</span><small id="appVer" style="display:block;font-size:10.5px;opacity:.55;margin-top:2px">Version 23.11.2026 · 11:12</small></div>
+  <div id="cr"><b>MolekülCreator</b><span>erstellt von Markus Seitz</span><small id="appVer" style="display:block;font-size:10.5px;opacity:.55;margin-top:2px">Version 23.11.2026 · 11:15</small></div>
 </header>
 
 <div class="main">
@@ -2967,7 +2967,7 @@ function lpAll() { return LP_OWN.includes(display.mode) ? !!(display.lpBy && dis
 function lpOn(a) { return display.mode === 'fischer' ? !!a.lpF : (a.lp ?? lpAll()); }
 function lonePairCount(a, h) {
   const ve = VE[a.el]; if (ve === undefined) return 0;
-  return Math.max(0, Math.floor((ve - a.charge - bondSum(a.id) - h - (a.rad || 0)) / 2));
+  return Math.max(0, Math.floor((ve - a.charge - bondSum(a.id) - (a.open || 0) - h - (a.rad || 0)) / 2));
 }
 // zwei Elektronenpaare in derselben Lücke: 90° Abstand, damit sich die verlängerten Striche im rechten Winkel schneiden
 function pairs90(angles, occ) {
@@ -3502,7 +3502,7 @@ function molMarkup() {
     if (!li) { // unbeschrifteter Kohlenstoff in der Skelettformel: Farbe als Punkt am Eckpunkt zeigen
       if (a.color) out += `<circle cx="${a.x.toFixed(2)}" cy="${a.y.toFixed(2)}" r="4.5" fill="${a.color}"/>`;
       if (a.rad) {
-        const inf = info.get(a.id), occ = inf ? [...inf.bondAng] : neighbors(a.id).map(o => Math.atan2(o.y - a.y, o.x - a.x));
+        const inf = info.get(a.id), occ = inf ? [...inf.bondAng, ...(inf.openAng || [])] : neighbors(a.id).map(o => Math.atan2(o.y - a.y, o.x - a.x));
         const sl = spread(occ, a.rad);
         sl.forEach((ang, k) => {
           const x = a.x + 9 * Math.cos(ang), y = a.y + 9 * Math.sin(ang);
@@ -3518,7 +3518,7 @@ function molMarkup() {
     out += `<text x="${a.x.toFixed(2)}" y="${y.toFixed(2)}" font-size="16" text-anchor="middle" fill="${col}">${a.el}</text>`;
     {
       // tatsächliche Bindungsrichtungen (inkl. verschobener H-Atome)
-      const occ = [...li.bondAng, ...(li.hAct || li.hAng)];
+      const occ = [...li.bondAng, ...(li.hAct || li.hAng), ...(li.openAng || [])];
       if (li.cond && li.h > 0) occ.push(li.left ? Math.PI : 0);
       const rad = a.rad || 0;
       const n = lpOn(a) && !delocC.has(a.id) ? lonePairCount(a, li.h) : 0;
@@ -3609,7 +3609,7 @@ function molMarkup() {
     for (const c of stereoInfo().centers) {
       const a = atomById(c.id); if (!a || HID.has(a.id)) continue;
       const li = info.get(a.id);
-      const occ = [...li.bondAng, ...li.hAng];
+      const occ = [...li.bondAng, ...li.hAng, ...(li.openAng || [])];
       if (labels.get(a.id) && li.cond && li.h > 0) occ.push(li.left ? Math.PI : 0);
       const d = labels.get(a.id) ? 17 : 13;
       let ang = spread(occ, 1)[0] ?? -Math.PI / 2;
@@ -3665,7 +3665,7 @@ function molMarkup() {
     for (const [id, num] of cnums) {
       const a = atomById(id); if (!a || HID.has(id)) continue;
       const li = info.get(id); if (!li) continue;
-      const occ = [...li.bondAng, ...(li.hAct || li.hAng)];
+      const occ = [...li.bondAng, ...(li.hAct || li.hAng), ...(li.openAng || [])];
       if (labels.get(id) && li.cond && li.h > 0) occ.push(li.left ? Math.PI : 0);
       lpPos.filter(q => q.atom === id).forEach(q => occ.push(Math.atan2(q.y - a.y, q.x - a.x)));
       if (rsAng.has(id)) occ.push(rsAng.get(id));
@@ -3678,7 +3678,7 @@ function molMarkup() {
     for (const a of hybAtoms) {
       const h = hybOf(a, aromSet); if (!h) continue;
       const li = info.get(a.id);
-      const occ = [...li.bondAng, ...(li.hAct || li.hAng)];
+      const occ = [...li.bondAng, ...(li.hAct || li.hAng), ...(li.openAng || [])];
       if (labels.get(a.id) && li.cond && li.h > 0) occ.push(li.left ? Math.PI : 0);
       lpPos.filter(q => q.atom === a.id).forEach(q => occ.push(Math.atan2(q.y - a.y, q.x - a.x)));
       if (rsAng.has(a.id)) occ.push(rsAng.get(a.id));
