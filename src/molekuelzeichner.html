@@ -1562,13 +1562,15 @@ function molMarkup() {
     const shown = !!labels.get(a.id);
     li.openAng.forEach((t, k) => {
       const ux = Math.cos(t), uy = Math.sin(t);
-      // Abstand: hinter dem Elementsymbol (bzw. dicht am Eckpunkt der Skelettformel)
-      let r = shown ? (Math.abs(ux) > 0.5 ? 15 : 13) : 10;
-      // Halbstruktur: H-Gruppe (CH₂, H₂C) auf dieser Seite mit überspringen
-      if (shown && li.cond && li.h > 0 && Math.abs(ux) > 0.5 && ((ux > 0) !== !!li.left)) r += li.h > 1 ? 19 : 12;
-      const cx = a.x + ux * (r + 6 * Math.abs(ux)), cy = a.y + uy * (r + 2) + (shown ? 4 : 0);   // +4: tiefgestellt
+      // Bindungsstrich (bindendes Elektronenpaar) bleibt erhalten, die drei Punkte folgen danach
+      const g0 = shown ? gapAt(a, ux, uy) : 0, len = shown ? 24 : 22;
       const col = a.openColors?.[k] || a.color || '#1f2328';
-      for (const dx of [-5, 0, 5]) lp += `<circle cx="${(cx + dx).toFixed(2)}" cy="${cy.toFixed(2)}" r="1.45" fill="${col}"/>`;
+      const x1 = a.x + ux * g0, y1 = a.y + uy * g0, x2 = a.x + ux * (g0 + len), y2 = a.y + uy * (g0 + len);
+      lp += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${a.color || '#1f2328'}" stroke-width="2" stroke-linecap="round"/>`;
+      // Punkte in Verlängerung des Strichs, waagrecht leicht tiefgestellt
+      const low = Math.abs(ux) > 0.7 ? 2.5 : 0;
+      const cx = x2 + ux * 10, cy = y2 + uy * 10 + low;
+      for (const d of [-5, 0, 5]) lp += `<circle cx="${(cx + ux * d).toFixed(2)}" cy="${(cy + uy * d).toFixed(2)}" r="1.45" fill="${col}"/>`;
       opPos.push({atom: a.id, k, x: cx, y: cy});
     });
   }
