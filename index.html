@@ -311,7 +311,7 @@
       <button type="button" id="askClaude" class="ask hide">Claude fragen</button>
     </form>
   </div>
-  <div id="cr"><b>MolekülCreator</b><span>erstellt von Markus Seitz</span><small id="appVer" style="display:block;font-size:10.5px;opacity:.55;margin-top:2px">Version 23.11.2026 · 11:08</small></div>
+  <div id="cr"><b>MolekülCreator</b><span>erstellt von Markus Seitz</span><small id="appVer" style="display:block;font-size:10.5px;opacity:.55;margin-top:2px">Version 23.11.2026 · 11:12</small></div>
 </header>
 
 <div class="main">
@@ -6208,6 +6208,8 @@ function fragDetails(f) {
 }
 function massOf(list) { let m = 0; for (const a of list) { m += MASS[a.el] || 0; m += (MASS.H || 1.008) * implicitH(a); } return m; }
 function updateInfoAll() {
+  // Meldung „Erkannt: … hinzugefügt“ verschwindet, sobald das eingefügte Molekül gelöscht (oder verändert) wurde
+  try { if (lastInserted && !lastInserted.every(id => atoms.some(a => a.id === id))) { lastInserted = null; if (/hinzugefügt/.test(nameMsg.textContent)) showMsg(''); } } catch (e) {}
   const c = formulaCounts();
   const order = hillOrder(c);
   const totalCharge = atoms.reduce((s, a) => s + a.charge, 0);
