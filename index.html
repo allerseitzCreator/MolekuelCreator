@@ -227,6 +227,10 @@
   .iupac{font-size:14.5px;line-height:1.35;color:var(--tx);margin:2px 0 2px;overflow-wrap:break-word}
   .iupac .nmline{margin:3px 0}
   #mass{white-space:nowrap}
+  #kvSect.hide,#smiSect.hide{display:none}
+  .iupac .molKv{margin-top:4px;font-size:13px}.iupac .molKv .kv{padding:3px 0}
+  .iupac .molSmi{display:flex;gap:6px;align-items:stretch;margin-top:6px}.iupac .molSmi .smiles{flex:1;min-height:0;padding:5px 7px;font-size:12px}
+  .iupac .smiCopy{padding:0 8px;min-height:0}
   .formula.hide{display:none}
   .iupac .molBlk{padding:6px 0;border-top:1px solid var(--line)}.iupac .molBlk:first-child{border-top:none;padding-top:0}
   .iupac .molF{font-size:20px;font-weight:500;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -307,7 +311,7 @@
       <button type="button" id="askClaude" class="ask hide">Claude fragen</button>
     </form>
   </div>
-  <div id="cr"><b>MolekülCreator</b><span>erstellt von Markus Seitz</span><small id="appVer" style="display:block;font-size:10.5px;opacity:.55;margin-top:2px">Version 23.11.2026 · 11:05</small></div>
+  <div id="cr"><b>MolekülCreator</b><span>erstellt von Markus Seitz</span><small id="appVer" style="display:block;font-size:10.5px;opacity:.55;margin-top:2px">Version 23.11.2026 · 11:08</small></div>
 </header>
 
 <div class="main">
@@ -484,7 +488,7 @@
       <div class="formula" id="formula">–</div>
       <div class="iupac" id="iupac"></div>
     </div>
-    <div class="sect">
+    <div class="sect" id="kvSect">
       <div class="kv"><span>Molare Masse</span><span id="mass">–</span></div>
       <div class="kv"><span>Schweratome</span><span id="nHeavy">0</span></div>
       <div class="kv"><span>Bindungen</span><span id="nBonds">0</span></div>
@@ -498,7 +502,7 @@
       <button id="mesoArom" class="hide" style="width:100%;margin-top:6px" title="Aromatische Ringe mit Kreis für die delokalisierten π-Elektronen zeigen">◯ Delokalisiert als Ring zeigen</button>
       <div id="mesoHint" class="muted" style="font-size:11.5px;margin-top:5px;line-height:1.35"></div>
     </div>
-    <div class="sect">
+    <div class="sect" id="smiSect">
       <h2>SMILES</h2>
       <div class="smiles" id="smiles"></div>
     </div>
@@ -6192,6 +6196,16 @@ function formulaHTML(list) {
   for (const a of list) { c[a.el] = (c[a.el] || 0) + 1; const h = implicitH(a); if (h) c.H = (c.H || 0) + h; q += a.charge || 0; }
   return hillOrder(c).map(k => k + (c[k] > 1 ? `<sub>${c[k]}</sub>` : '')).join('') + (q ? `<sup>${chargeStr(q)}</sup>` : '');
 }
+// Kenndaten eines einzelnen Moleküls (Bindungen, Ladung, Stereozentren, SMILES)
+function fragDetails(f) {
+  const sa = atoms, sb = bonds, sc = stereoCache;
+  atoms = f.atoms; bonds = f.bonds; stereoCache = {key: null, centers: []}; scopeDepth++;
+  try {
+    const q = atoms.reduce((t, a) => t + (a.charge || 0), 0), scs = stereoInfo().centers;
+    let smi = ''; try { smi = smiles(); } catch (e) {}
+    return {heavy: atoms.filter(a => a.el !== 'H').length, bonds: bonds.length, charge: q, stereo: scs.length ? scs.length + ' (' + scs.map(c => atomById(c.id)?.cip || '?').join(', ') + ')' : '0', smi};
+  } finally { scopeDepth--; atoms = sa; bonds = sb; stereoCache = sc; }
+}
 function massOf(list) { let m = 0; for (const a of list) { m += MASS[a.el] || 0; m += (MASS.H || 1.008) * implicitH(a); } return m; }
 function updateInfoAll() {
   const c = formulaCounts();
@@ -6201,6 +6215,9 @@ function updateInfoAll() {
   // mehrere Moleküle: je Molekül eine eigene Summenformel (im Namensbereich darunter) statt einer Gesamtformel
   const nMol = molFragments().filter(f => f.atoms.some(a => a.el !== 'H')).length;
   fEl.classList.toggle('hide', nMol > 1);
+  // Kenndaten und SMILES stehen dann unter jedem Molekül
+  document.getElementById('kvSect').classList.toggle('hide', nMol > 1);
+  document.getElementById('smiSect').classList.toggle('hide', nMol > 1);
   fEl.previousElementSibling.textContent = nMol > 1 ? 'Summenformeln (' + nMol + ' Moleküle)' : 'Summenformel';
   if (!atoms.length) fEl.textContent = '–';
   else {
@@ -6289,10 +6306,16 @@ function updateIupac() {
     else if (r.how === 'claude') html += `<div class="nmline">${nm(r.name)}<span class="nmnote">von Claude ermittelt – bitte prüfen</span></div>`;
     else if (r.how === 'example') { html += `<div class="nmline">${nm(r.name)}<span class="nmnote">Name aus den Beispielen – kein systematischer IUPAC-Name berechnet</span></div>`; askable = true; }
     else { html += `<div class="nmline">–<span class="nmnote">IUPAC-Name hier nicht berechenbar</span></div>`; askable = true; }
-    if (multi) html += '</div>';
+    if (multi) {
+      const d = fragDetails(f), esc2 = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+      html += `<div class="molKv"><div class="kv"><span>Schweratome</span><span>${d.heavy}</span></div><div class="kv"><span>Bindungen</span><span>${d.bonds}</span></div><div class="kv"><span>Ladung</span><span>${d.charge ? chargeStr(d.charge) : '0'}</span></div><div class="kv"><span>Stereozentren</span><span>${d.stereo}</span></div></div>`;
+      if (d.smi) html += `<div class="molSmi"><span class="smiles">${esc2(d.smi)}</span><button class="smiCopy" data-smi="${esc2(d.smi)}" title="SMILES dieses Moleküls kopieren">⧉</button></div>`;
+      html += '</div>';
+    }
   }
   if (askable && samplePromise) html += `<button class="nmask" id="nmAsk"${iupacAsking ? ' disabled' : ''}>${iupacAsking ? 'Claude überlegt …' : 'IUPAC-Namen von Claude ermitteln'}</button>`;
   el.innerHTML = html;
+  el.querySelectorAll('.smiCopy').forEach(b => b.onclick = () => copyText(b.dataset.smi, 'SMILES'));
   const btn = document.getElementById('nmAsk');
   if (btn) btn.onclick = () => askIupac(frs.map(fragName).filter(r => r.how !== 'iupac' && r.how !== 'claude' && r.how !== 'part'));
 }
