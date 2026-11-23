@@ -311,7 +311,7 @@
       <button type="button" id="askClaude" class="ask hide">Claude fragen</button>
     </form>
   </div>
-  <div id="cr"><b>MolekülCreator</b><span>erstellt von Markus Seitz</span><small id="appVer" style="display:block;font-size:10.5px;opacity:.55;margin-top:2px">Version 23.11.2026 · 11:20</small></div>
+  <div id="cr"><b>MolekülCreator</b><span>erstellt von Markus Seitz</span><small id="appVer" style="display:block;font-size:10.5px;opacity:.55;margin-top:2px">Version 23.11.2026 · 11:22</small></div>
 </header>
 
 <div class="main">
@@ -434,6 +434,7 @@
       <span id="selCount" class="selcount"></span>
       <label id="selIdxL" class="hide" title="Buchstabe bzw. Zahl an der Klammer (z. B. n, x, 3)" style="display:inline-flex;align-items:center;gap:4px;font-size:12px">Index (n) <input id="selIdx" type="text" maxlength="4" style="width:3.2em;font:italic 14px var(--sans, sans-serif);padding:2px 4px;border:1px solid #cbd5e1;border-radius:6px"></label>
       <select id="selEl" title="Atomsorte der ausgewählten Atome ändern"></select>
+      <span id="selLen" class="segs hide" title="Länge der ausgewählten Bindung – die übrigen Bindungen behalten ihre Länge (der kleinere Molekülteil wird verschoben)"><button data-l="0">sehr kurz</button><button data-l="1">kurz</button><button data-l="2">mittel</button><button data-l="3">lang</button></span>
       <span id="selBondSt" class="segs hide" title="Darstellung der Einfachbindung">
         <button data-bs="none" title="normale Einfachbindung">—</button><button data-bs="wedge" title="Keil (zum Betrachter)">◀</button><button data-bs="hash" title="Strich (vom Betrachter weg)">┅</button><button data-bs="flip" title="Richtung umdrehen">⇄</button>
       </span>
@@ -512,6 +513,7 @@
         <b style="color:var(--ink);font-weight:500">Zeichnen:</b> mit „Zeichnen“ über die Fläche ziehen – sobald der Zeiger über eine Bindungslänge hinausgeht, entsteht ein weiteres C-Atom (mit seinen H-Atomen), solange man zieht, wächst die Kette weiter (Valenzstrichformel: gerade, Skelettformel: Zickzack). Standard auf leerer Fläche ist die Valenzstrichformel.<br>
         <b style="color:var(--ink);font-weight:500">Kette geht weiter (…):</b> Werkzeug „… Ausschnitt“, dann ein H-Atom (bzw. in der Skelettformel das Atom) anklicken – das H wird durch drei tiefgestellte Punkte ersetzt, das C hat nur noch drei Bindungen. Punkte erneut anklicken (oder Radierer) stellt das H wieder her. Mit „Auswählen“ lassen sich die Punkte auch markieren und über die Atomsorten-Liste wieder durch ein Atom ersetzen (H, C, O …). Auch über die Auswahl: H-Atom(e) oder mehrere Atome hintereinander auswählen und in der Atomsorten-Liste „… (Kette geht weiter)“ wählen – ausgewählte Atome werden entfernt, am verbleibenden Atom stehen dann die Punkte.<br>
         <b style="color:var(--ink);font-weight:500">C-Kette zusammenfassen:</b> mehrere C-Atome einer Kette mitten im Molekül auswählen (Umschalt+Klick oder Rahmen) – in der Auswahlleiste erscheint die Kette als C₄H₈, CH₂–CH₂–CH₂–CH₂ oder (CH₂)₄. Formel anklicken: andere Schreibweise wählen oder „⌬ einzeln“.<br>
+        <b style="color:var(--ink);font-weight:500">Bindungslänge:</b> eine Bindung auswählen – in der Auswahlleiste „sehr kurz / kurz / mittel / lang“; der kleinere Molekülteil wird verschoben, alle anderen Bindungen behalten ihre Länge (nicht bei Ringbindungen).<br>
         <b style="color:var(--ink);font-weight:500">Auswählen:</b> Atom/Bindung anklicken (in der Valenzstrichformel auch jedes H), <kbd>Umschalt</kbd>+Klick für mehrere, Rahmen ziehen für einen Bereich, <kbd>Strg</kbd>+<kbd>A</kbd> alles. Ausgewähltes lässt sich einfärben, löschen und verschieben. <b style="color:var(--ink);font-weight:500">Ganzes Molekül:</b> an einer Bindung ziehen (mit „Auswählen“ oder „Verschieben“) bewegt das ganze Molekül, an einem Atom ziehen nur dieses Atom; Doppelklick auf Atom oder Bindung wählt das ganze Molekül.<br>
         <b style="color:var(--ink);font-weight:500">Fischer-Projektion ohne e⁻-Paare:</b> die Fischer-Projektion wird ohne freie Elektronenpaare gezeichnet; für einzelne Atome: Gruppe auswählen → „Freie e⁻-Paare“.<br>
         <b style="color:var(--ink);font-weight:500">Stereozentren:</b> unter „Darstellung“ wählen: keine Kennzeichnung, R/S (bzw. * solange die Konfiguration offen ist) oder ✱ Stern an jedem asymmetrischen C-Atom. Beispiele und Namen erscheinen zunächst als Valenzstrichformel ohne Kennzeichnung. Atom auswählen → „R ⇄ S“. „Fischer“ bzw. „Haworth“ (Ringzucker, z. B. β-D-Glucopyranose) zeigen die Projektion; Kreuzungspunkt bzw. Ring-C anklicken tauscht die Konfiguration. Offenkettige Zucker werden für „Haworth“ automatisch zum Ring geschlossen (β-Form). „C-Atome zeigen“ schreibt alle C aus. In der Fischer-Projektion lassen sich Atome und Gruppen mit „Verschieben“ oder „Auswählen“ ziehen (Rahmen = mehrere); am Ansatz-C einer Ring-Gruppe ziehen schwenkt sie um das Kettenatom, der Griff ↻ dreht sie; „Anordnung zurücksetzen“ stellt die automatische Lage wieder her.<br>
@@ -7548,6 +7550,13 @@ function updateSelBar() {
   const showBS = !!selB && selB.order === 1 && !isProj(display.mode) && display.mode !== 'struct';
   selBondSt.classList.toggle('hide', !showBS);
   document.getElementById('selInsCH2').classList.toggle('hide', !canInsCH2(selB));
+  // Bindungslänge (sehr kurz … lang)
+  {
+    const box = document.getElementById('selLen'), b1 = bK.length === 1 && sel.size === 1 ? bondById(parseKey(bK[0]).id) : null;
+    const ok = !!b1 && !isProj(display.mode) && !inRingBond(b1);
+    box.classList.toggle('hide', !ok);
+    if (ok) { const A = atomById(b1.a), B = atomById(b1.b), L = Math.hypot(B.x - A.x, B.y - A.y); box.querySelectorAll('button').forEach(b => b.classList.toggle('on', Math.abs(SNAP_LEN[+b.dataset.l].L - L) < 2.5)); }
+  }
   { const ea = selArrows(); const one = ea.length === 1 && ea[0].type === 'eq' && sel.size === 1; document.getElementById('selEqEdit').classList.toggle('hide', !one); document.getElementById('selEqCopy').classList.toggle('hide', !one); }
   if (showBS) selBondSt.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.bs === (selB.stereo || 'none')));
   // Rest umschalten: Strukturformel ⇄ Gruppenformel
@@ -8096,6 +8105,19 @@ function setRestDisplay(style) {
 }
 selDisp.onclick = () => { const d = aKeysForDisp(); if (d) setRestDisplay(d.isFormula ? 'structure' : 'cond'); };
 document.getElementById('selSum').onclick = () => setRestDisplay('sum');
+document.getElementById('selLen').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn) return;
+  const k = [...sel].find(q => q.startsWith('b:')); if (!k) return;
+  const b = bondById(parseKey(k).id); if (!b || inRingBond(b)) return;
+  const A = atomById(b.a), B = atomById(b.b), L0 = Math.hypot(B.x - A.x, B.y - A.y) || 1, L1 = SNAP_LEN[+btn.dataset.l].L;
+  // den kleineren Teil starr verschieben – alle anderen Bindungen behalten ihre Länge
+  const sa = branchIds(A.id, B.id), sb = branchIds(B.id, A.id);
+  const moveB = sb.length <= sa.length, mov = moveB ? sb : sa, from = moveB ? A : B, to = moveB ? B : A;
+  const ux = (to.x - from.x) / L0, uy = (to.y - from.y) / L0, dx = ux * (L1 - L0), dy = uy * (L1 - L0);
+  pushUndo();
+  mov.forEach(id => { const q = atomById(id); q.x += dx; q.y += dy; });
+  changed(); updateSelBar();
+});
 document.getElementById('selSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const aK = [...sel].filter(k => k.startsWith('a:')).map(k => parseKey(k).id);
