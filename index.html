@@ -311,7 +311,7 @@
       <button type="button" id="askClaude" class="ask hide">Claude fragen</button>
     </form>
   </div>
-  <div id="cr"><b>MolekülCreator</b><span>erstellt von Markus Seitz</span><small id="appVer" style="display:block;font-size:10.5px;opacity:.55;margin-top:2px">Version 23.11.2026 · 11:17</small></div>
+  <div id="cr"><b>MolekülCreator</b><span>erstellt von Markus Seitz</span><small id="appVer" style="display:block;font-size:10.5px;opacity:.55;margin-top:2px">Version 23.11.2026 · 11:20</small></div>
 </header>
 
 <div class="main">
@@ -510,7 +510,7 @@
       <h2>Bedienung</h2>
       <div class="keys">
         <b style="color:var(--ink);font-weight:500">Zeichnen:</b> mit „Zeichnen“ über die Fläche ziehen – sobald der Zeiger über eine Bindungslänge hinausgeht, entsteht ein weiteres C-Atom (mit seinen H-Atomen), solange man zieht, wächst die Kette weiter (Valenzstrichformel: gerade, Skelettformel: Zickzack). Standard auf leerer Fläche ist die Valenzstrichformel.<br>
-        <b style="color:var(--ink);font-weight:500">Kette geht weiter (…):</b> Werkzeug „… Ausschnitt“, dann ein H-Atom (bzw. in der Skelettformel das Atom) anklicken – das H wird durch drei tiefgestellte Punkte ersetzt, das C hat nur noch drei Bindungen. Punkte erneut anklicken (oder Radierer) stellt das H wieder her. Auch über die Auswahl: H-Atom(e) oder mehrere Atome hintereinander auswählen und in der Atomsorten-Liste „… (Kette geht weiter)“ wählen – ausgewählte Atome werden entfernt, am verbleibenden Atom stehen dann die Punkte.<br>
+        <b style="color:var(--ink);font-weight:500">Kette geht weiter (…):</b> Werkzeug „… Ausschnitt“, dann ein H-Atom (bzw. in der Skelettformel das Atom) anklicken – das H wird durch drei tiefgestellte Punkte ersetzt, das C hat nur noch drei Bindungen. Punkte erneut anklicken (oder Radierer) stellt das H wieder her. Mit „Auswählen“ lassen sich die Punkte auch markieren und über die Atomsorten-Liste wieder durch ein Atom ersetzen (H, C, O …). Auch über die Auswahl: H-Atom(e) oder mehrere Atome hintereinander auswählen und in der Atomsorten-Liste „… (Kette geht weiter)“ wählen – ausgewählte Atome werden entfernt, am verbleibenden Atom stehen dann die Punkte.<br>
         <b style="color:var(--ink);font-weight:500">C-Kette zusammenfassen:</b> mehrere C-Atome einer Kette mitten im Molekül auswählen (Umschalt+Klick oder Rahmen) – in der Auswahlleiste erscheint die Kette als C₄H₈, CH₂–CH₂–CH₂–CH₂ oder (CH₂)₄. Formel anklicken: andere Schreibweise wählen oder „⌬ einzeln“.<br>
         <b style="color:var(--ink);font-weight:500">Auswählen:</b> Atom/Bindung anklicken (in der Valenzstrichformel auch jedes H), <kbd>Umschalt</kbd>+Klick für mehrere, Rahmen ziehen für einen Bereich, <kbd>Strg</kbd>+<kbd>A</kbd> alles. Ausgewähltes lässt sich einfärben, löschen und verschieben. <b style="color:var(--ink);font-weight:500">Ganzes Molekül:</b> an einer Bindung ziehen (mit „Auswählen“ oder „Verschieben“) bewegt das ganze Molekül, an einem Atom ziehen nur dieses Atom; Doppelklick auf Atom oder Bindung wählt das ganze Molekül.<br>
         <b style="color:var(--ink);font-weight:500">Fischer-Projektion ohne e⁻-Paare:</b> die Fischer-Projektion wird ohne freie Elektronenpaare gezeichnet; für einzelne Atome: Gruppe auswählen → „Freie e⁻-Paare“.<br>
@@ -2801,7 +2801,7 @@ function hitTest(w) {
   const selH = (tool === 'select' || tool === 'erase') && !ring, drawH = (tool === 'draw' || tool === 'move') && !ring;
   const a = nearestVisibleAtom(w.x, w.y, 13 / view.s);
   if (tool === 'move' && !ring) for (const p of chPos) if (Math.hypot(p.x - w.x, p.y - w.y) < 7 / view.s) return {type: 'ch', id: p.atom};
-  if ((tool === 'dots' || tool === 'erase') && !ring) for (const p of opPos) if (Math.hypot(p.x - w.x, p.y - w.y) < 10 / view.s) return {type: 'op', id: p.atom, k: p.k};
+  if ((tool === 'dots' || tool === 'erase' || tool === 'select') && !ring) for (const p of opPos) if (Math.hypot(p.x - w.x, p.y - w.y) < 10 / view.s) return {type: 'op', id: p.atom, k: p.k};
   if (selH || (tool === 'radical' && !ring)) {
     let best = null, bd = 7 / view.s;
     for (const [arr, ty] of (selH ? [[lpPos, 'lp'], [rdPos, 'rd'], [chPos, 'ch']] : [[rdPos, 'rd']])) for (const p of arr) { const d = Math.hypot(p.x - w.x, p.y - w.y); if (d < bd) { bd = d; best = {...p, ty}; } }
@@ -3601,7 +3601,7 @@ function molMarkup() {
       const low = Math.abs(ux) > 0.7 ? 2.5 : 0;
       const cx = x2 + ux * 10, cy = y2 + uy * 10 + low;
       for (const d of [-5, 0, 5]) lp += `<circle cx="${(cx + ux * d).toFixed(2)}" cy="${(cy + uy * d).toFixed(2)}" r="1.45" fill="${col}"/>`;
-      opPos.push({atom: a.id, k, x: cx, y: cy});
+      opPos.push({atom: a.id, k, x: cx, y: cy, ang: t});
     });
   }
   out += '</g>' + lp;
@@ -7596,10 +7596,10 @@ function updateSelBar() {
       ? '↺ Alle e⁻-Paare zeigen' : (allOn ? '✓ ' : '') + 'Freie e⁻-Paare';
   }
   // Element-Auswahl: nur wenn Atome (oder H-Atome) ausgewählt sind
-  const atomKeys = [...sel].filter(k => k.startsWith('a:') || k.startsWith('h:'));
+  const atomKeys = [...sel].filter(k => k.startsWith('a:') || k.startsWith('h:') || k.startsWith('op:'));
   selEl.classList.toggle('hide', !atomKeys.length);
   if (atomKeys.length) {
-    const els = new Set(atomKeys.map(k => k.startsWith('h:') ? 'H' : atomById(parseKey(k).id)?.el));
+    const els = new Set(atomKeys.map(k => k.startsWith('h:') ? 'H' : k.startsWith('op:') ? '…' : atomById(parseKey(k).id)?.el));
     selEl.value = els.size === 1 ? [...els][0] : '';
   }
   const c = colorOfKey([...sel][0]);
@@ -7633,6 +7633,11 @@ function deleteSelection() {
   if (!sel.size) return false;
   const keys = [...sel].map(parseKey);
   const real = keys.filter(x => x.t === 'a' || x.t === 'b');
+  const ops = keys.filter(x => x.t === 'op');
+  if (ops.length && ops.length === keys.length) {
+    pushUndo(); ops.sort((x, y) => y.k - x.k).forEach(o => { const a = atomById(o.id); if (a && a.open) { a.open--; a.openPref?.splice(o.k, 1); if (!a.open) { delete a.open; delete a.openPref; delete a.openColors; } } });
+    sel.clear(); changed(); return true;
+  }
   const lps = keys.filter(x => x.t === 'lp');
   const ars = keys.filter(x => x.t === 'ar');
   const chs = keys.filter(x => x.t === 'ch'), rds = keys.filter(x => x.t === 'rd');
@@ -8131,8 +8136,29 @@ selLp.onclick = () => {
   for (const a of list) { if (turnOn === lpAll()) delete a.lp; else a.lp = turnOn; }
   changed();
 };
-function selHasAtoms() { return [...sel].some(k => k.startsWith('a:') || k.startsWith('h:')); }
+function selHasAtoms() { return [...sel].some(k => k.startsWith('a:') || k.startsWith('h:') || k.startsWith('op:')); }
 function applyElement(el) {
+  // ausgewählte „…“: wieder durch ein Atom ersetzen (H: das H kehrt zurück)
+  const opK = [...sel].filter(k => k.startsWith('op:'));
+  if (opK.length) {
+    pushUndo();
+    const jobs = opK.map(k => { const {id, k: kk} = parseKey(k), a = atomById(id), q = opPos.find(p => p.atom === id && p.k === kk); return a && q ? {a, kk, ang: q.ang ?? Math.atan2(q.y - a.y, q.x - a.x)} : null; }).filter(Boolean);
+    // innerhalb eines Atoms von hinten nach vorn entfernen, damit die Nummern stimmen
+    jobs.sort((x, y) => y.kk - x.kk);
+    sel.clear();
+    for (const j of jobs) {
+      j.a.open--; j.a.openPref?.splice(j.kk, 1); if (j.a.openColors) delete j.a.openColors[j.kk];
+      if (!j.a.open) { delete j.a.open; delete j.a.openPref; delete j.a.openColors; }
+      if (el !== 'H') {
+        const L = coordsOf(display.mode) === 'skel' ? BL : (display.mode === 'struct' ? STRUCT_BL : BL);
+        const n = addAtom(j.a.x + L * Math.cos(j.ang), j.a.y + L * Math.sin(j.ang), el);
+        addBond(j.a.id, n.id, 1); sel.add('a:' + n.id);
+      }
+    }
+    changed(); updateSelBar();
+    toast(el === 'H' ? '„…“ durch H ersetzt' : '„…“ durch ' + el + ' ersetzt');
+    return;
+  }
   if (!selHasAtoms()) return;
   // Skelettformel: markierte Ecken sind schon C → „C“ blendet das Elementsymbol ein bzw. wieder aus
   const selA = [...sel].filter(k => k.startsWith('a:')).map(k => atomById(parseKey(k).id)).filter(Boolean);
@@ -8171,7 +8197,7 @@ function applyElement(el) {
 const selEl = document.getElementById('selEl');
 selEl.innerHTML = '<option value="">–</option>' + ELEMENTS.map(e => `<option value="${e}">${e}</option>`).join('') + '<optgroup label="Periodensystem">' + PSE.filter(e => !ELEMENTS.includes(e[0])).map(e => `<option value="${e[0]}">${e[0]} – ${e[1]}</option>`).join('') + '</optgroup>';
 selEl.innerHTML = selEl.innerHTML.replace('<option value="">–</option>', '<option value="">–</option><option value="…" title="H durch drei tiefgestellte Punkte ersetzen – die Kette geht weiter">… (Kette geht weiter)</option>');
-selEl.onchange = () => { if (selEl.value === '…') applyDots(); else if (selEl.value) applyElement(selEl.value); };
+selEl.onchange = () => { if (selEl.value === '…') { if (![...sel].every(k => k.startsWith('op:'))) applyDots(); } else if (selEl.value) applyElement(selEl.value); };
 // ausgewählte H-Atome bzw. Atome (auch mehrere hintereinander) durch „…“ ersetzen
 function applyDots() {
   const hJobs = [], S = new Set();
